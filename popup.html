@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Secure Authenticator</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main id="app">
+
+  <section id="screen-setup" class="center-screen" hidden>
+    <img class="logo" src="icons/icon128.png" alt="" width="64" height="64">
+    <h1>Create master password</h1>
+    <p class="hint">Your keys are encrypted with this password and never leave this browser.
+      <strong>It cannot be recovered.</strong> Keep your services' recovery codes safe.</p>
+    <form id="setup-form" class="card" autocomplete="off">
+      <label>Master password <span class="sub">(min. 10 characters)</span>
+        <input type="password" id="setup-pw" autocomplete="new-password" required></label>
+      <label>Confirm password
+        <input type="password" id="setup-pw2" autocomplete="new-password" required></label>
+      <p class="error" id="setup-error"></p>
+      <button type="submit" class="primary">Create vault</button>
+    </form>
+  </section>
+
+  <section id="screen-unlock" class="center-screen" hidden>
+    <img class="logo" src="icons/icon128.png" alt="" width="64" height="64">
+    <h1>Welcome back</h1>
+    <p class="hint">Enter your master password to unlock.</p>
+    <form id="unlock-form" class="card" autocomplete="off">
+      <input type="password" id="unlock-pw" placeholder="Master password" autocomplete="current-password" required>
+      <p class="error" id="unlock-error"></p>
+      <button type="submit" class="primary">Unlock</button>
+    </form>
+    <button type="button" id="btn-reset" class="link danger">Forgot password? Erase all data</button>
+  </section>
+
+  <section id="screen-main" hidden>
+    <header class="bar">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="" width="24" height="24">
+        <span>Authenticator</span>
+      </div>
+      <button type="button" id="btn-add" class="icon" title="Add account">
+        <svg class="svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button type="button" id="btn-lock" class="icon" title="Lock now">
+        <svg class="svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
+      <button type="button" id="btn-settings" class="icon" title="Settings">
+        <svg class="svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg>
+      </button>
+    </header>
+    <div class="search">
+      <svg class="svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4"/></svg>
+      <input type="search" id="search" placeholder="Search accounts" autocomplete="off">
+    </div>
+    <ul id="list"></ul>
+    <p id="empty" class="hint center" hidden>No accounts yet. Click + to add one.</p>
+  </section>
+
+  <section id="screen-add" hidden>
+    <header class="bar sub">
+      <button type="button" class="icon back" title="Back">
+        <svg class="svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <span class="title">Add account</span>
+    </header>
+    <form id="add-form" class="card" autocomplete="off">
+      <label>otpauth:// link <span class="sub">(optional, fills the fields)</span>
+        <input type="text" id="add-uri" placeholder="otpauth://totp/..." spellcheck="false"></label>
+      <label>Issuer
+        <input type="text" id="add-issuer" placeholder="gitlab.example.com" maxlength="100"></label>
+      <label>Account
+        <input type="text" id="add-account" placeholder="name@example.com" maxlength="200"></label>
+      <label>Secret key
+        <input type="password" id="add-secret" placeholder="Base32 key from the setup page" spellcheck="false" required></label>
+      <details>
+        <summary>Advanced</summary>
+        <div class="row3">
+          <label>Algorithm
+            <select id="add-algorithm"><option>SHA1</option><option>SHA256</option><option>SHA512</option></select></label>
+          <label>Digits
+            <select id="add-digits"><option>6</option><option>7</option><option>8</option></select></label>
+          <label>Period (s)
+            <input type="number" id="add-period" value="30" min="1" max="300"></label>
+        </div>
+      </details>
+      <p class="error" id="add-error"></p>
+      <button type="submit" class="primary">Add account</button>
+    </form>
+  </section>
+
+  <section id="screen-edit" hidden>
+    <header class="bar sub">
+      <button type="button" class="icon back" title="Back">
+        <svg class="svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <span class="title">Edit account</span>
+    </header>
+    <form id="edit-form" class="card" autocomplete="off">
+      <label>Issuer
+        <input type="text" id="edit-issuer" maxlength="100"></label>
+      <label>Account
+        <input type="text" id="edit-account" maxlength="200"></label>
+      <label>Auto-fill website <span class="sub">(codes are filled only on this site)</span>
+        <input type="text" id="edit-site" placeholder="example.com" maxlength="253" spellcheck="false"></label>
+      <label class="check"><input type="checkbox" id="edit-pinned"> Pin to top</label>
+      <p class="error" id="edit-error"></p>
+      <button type="submit" class="primary">Save</button>
+    </form>
+    <button type="button" id="btn-delete" class="danger wide">Delete account</button>
+  </section>
+
+  <section id="screen-settings" hidden>
+    <header class="bar sub">
+      <button type="button" class="icon back" title="Back">
+        <svg class="svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <span class="title">Settings</span>
+    </header>
+
+    <h2>Security</h2>
+    <div class="card">
+      <label>Auto-lock
+        <select id="set-autolock">
+          <option value="0">When the popup closes</option>
+          <option value="1">After 1 minute</option>
+          <option value="5">After 5 minutes</option>
+          <option value="15">After 15 minutes</option>
+          <option value="60">After 1 hour</option>
+          <option value="1440">After 24 hours</option>
+          <option value="43200">After 30 days</option>
+          <option value="-1">Never (no password needed)</option>
+        </select></label>
+      <p class="hint small" id="autolock-hint"></p>
+      <label class="check"><input type="checkbox" id="set-hide"> Hide codes until clicked</label>
+      <label class="check"><input type="checkbox" id="set-autofill"> Auto-fill the code when opened on the account's website</label>
+    </div>
+
+    <h2>Backup</h2>
+    <div class="card">
+      <p class="hint">The backup file is encrypted with your current master password.</p>
+      <div class="buttons">
+        <button type="button" id="btn-export">Export backup</button>
+        <button type="button" id="btn-import">Import</button>
+      </div>
+    </div>
+
+    <h2>Change master password</h2>
+    <form id="pw-form" class="card" autocomplete="off">
+      <label>Current password<input type="password" id="pw-current" autocomplete="current-password" required></label>
+      <label>New password <span class="sub">(min. 10 characters)</span><input type="password" id="pw-new" autocomplete="new-password" required></label>
+      <label>Confirm new password<input type="password" id="pw-new2" autocomplete="new-password" required></label>
+      <p class="error" id="pw-error"></p>
+      <button type="submit">Change password</button>
+    </form>
+
+    <h2>Window</h2>
+    <div class="card">
+      <button type="button" id="btn-tab" class="full">Open in a tab</button>
+    </div>
+  </section>
+
+  <section id="screen-import" hidden>
+    <header class="bar sub">
+      <button type="button" class="icon back" title="Back">
+        <svg class="svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <span class="title">Import</span>
+    </header>
+    <div class="card">
+      <p class="hint">A backup from this extension, an unencrypted export from the old Authenticator extension,
+        or otpauth://totp/ links (one per line). Delete any unencrypted file after importing.</p>
+      <label>File<input type="file" id="imp-file" accept=".json,.txt,application/json,text/plain"></label>
+      <label>or paste the content
+        <textarea id="imp-text" rows="5" spellcheck="false"></textarea></label>
+      <label>Backup password <span class="sub">(only for a backup from this extension)</span>
+        <input type="password" id="imp-pw" autocomplete="off"></label>
+      <p class="error" id="imp-error"></p>
+      <button type="button" id="btn-do-import" class="primary">Import</button>
+    </div>
+  </section>
+
+</main>
+<div id="toast" hidden></div>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

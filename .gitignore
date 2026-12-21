@@ -1,0 +1,12 @@
+# Never commit authenticator data: backups and exports contain your 2FA keys.
+*-backup-*.json
+authenticator*.txt
+authenticator*.json
+*.otpauth
+
+node_modules/
+*.zip
+*.crx
+*.pem
+.DS_Store
+Thumbs.db

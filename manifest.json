@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Secure Authenticator",
+  "version": "1.0.0",
+  "description": "Offline TOTP authenticator. Secrets are encrypted with your master password (AES-256-GCM, PBKDF2-SHA256).",
+  "minimum_chrome_version": "102",
+  "permissions": ["storage", "alarms", "activeTab", "scripting"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Secure Authenticator",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  }
+}
